@@ -1,7 +1,7 @@
 ---
 name: media-requests
 description: Request movies through Radarr using Barney's quality brackets, with safe search/add/download workflow for Hermes profiles.
-version: 0.1.0
+version: 0.1.1
 author: Barney Powell + Grace
 license: MIT
 platforms: [linux]
@@ -40,6 +40,7 @@ Ask before acting when:
 - the chosen profile is uncertain;
 - the request would use the 4K showcase profile and the user did not imply spectacle/remaster quality;
 - the user asks for a specific torrent/release rather than normal Radarr selection;
+- choosing a different release manually would be better than Radarr's automatic pick;
 - Radarr would need profile, root-folder, indexer, download-client, import, or quality-definition changes.
 
 Never do without explicit operator approval:
@@ -207,10 +208,29 @@ Report compactly:
 - profile used;
 - whether a download was queued;
 - selected release quality and approximate size when available;
+- seeders for torrent releases when available;
 - download client/status;
 - any clear rejection or failure reason.
 
 Do not dump full release lists unless the user asks for diagnostics.
+
+### Seeder-aware release choice
+
+Torrent release results usually include `seeders`; some indexers may also expose leechers/peers, but Radarr/Prowlarr do not always normalize that consistently. Treat seeders as the primary availability signal.
+
+When comparing otherwise acceptable torrent releases, prefer the release with meaningfully higher seeders unless it is clearly worse for the user's intent.
+
+Good decision factors, in order:
+
+1. Not rejected by Radarr for language, profile, size, custom format, or minimum seeders.
+2. Correct profile bracket and quality tier.
+3. Within the intended size boundary.
+4. Higher seeder count, especially when the difference is large.
+5. Sensible codec/group/title cues.
+
+Do not blindly choose a much worse release just because it has more seeders. A 1080p WEBRip with 80 seeders may be a better practical choice than a 1080p BluRay with 1 seeder; a CAM with 200 seeders is still trash.
+
+If Radarr's automatic queued choice has low seeders and another acceptable release has many more, explain the trade-off and ask before manually grabbing a different release. Manual release grabs are an explicit side effect and require user approval for that exact release.
 
 ## Release-search diagnostics
 
@@ -224,6 +244,8 @@ Summarize:
 
 - how many releases were found;
 - top acceptable releases;
+- seeders for torrent releases;
+- leechers/peers only if present in Radarr's release data;
 - common rejection reasons, e.g. wrong quality, wrong language, too large, not enough seeders, custom-format score below minimum.
 
 Do not manually grab a specific release unless the user explicitly approves that exact release.
